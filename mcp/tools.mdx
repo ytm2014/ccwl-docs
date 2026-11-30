@@ -18,7 +18,8 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 | --- | --- |
 | `list-workspaces` | The workspaces you can use here, most recently updated first. With a sign-in connection, just the ones you ticked when you connected; with a workspace API key, just the key's workspace. |
 | `get-workspace` | One workspace: name, colour, your role and approval rights, and counts of accounts, posts and members. |
-| `list-accounts` | The social accounts connected to a workspace, with the numeric IDs `create-post` needs, what each one publishes (`content_type`) and the post options it accepts (`post_options`). |
+| `list-accounts` | The social accounts connected to a workspace, with the numeric IDs `create-post` needs, what each one publishes (`content_type`) and the post options it accepts (`post_options`). Pass a `group_id` to list only the accounts in one group. |
+| `list-account-groups` | The account groups from the post editor's account picker, such as "Clients", with the numeric IDs of the accounts in each. |
 | `get-account` | One account: provider, username, authorisation status, profile link and metrics. |
 
 ### Posts
@@ -28,7 +29,7 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 | `list-posts` | Posts, newest first. Filter by account, status, tag, keyword and date ranges. |
 | `get-post` | One post: status, times, tags, the accounts it targets with live links or publish errors, and every content version. |
 | `list-mentions` | Search the workspace's mention book for the people and pages a post can mention. |
-| `create-post` | Create a post, and optionally schedule it, add it to the queue or publish it now. Pass `first_comment` to add a first comment on the accounts that publish one, or `repeat_frequency` and `repeat_until` to make it repeat. |
+| `create-post` | Create a post, and optionally schedule it, add it to the queue or publish it now. Pass `first_comment` to add a first comment on the accounts that publish one, or `repeat_frequency` and `repeat_until` to make it repeat. Pass `group_ids` to post to every connected account in an account group. |
 | `update-post` | Change a post's content, accounts or tags, or add a first comment with `first_comment`. Versions you leave out keep what they had. It never changes the schedule: use `schedule-post` or `unschedule-post`. |
 | `update-post-version` | Change one account's version of a post and leave the others alone. |
 | `delete-post-version` | Remove one account's own version, so that account goes back to the post's default content. |
@@ -49,6 +50,7 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 - **Extra items.** An account's own version may not have more items than its network publishes; the change is refused. Extra items in the default content are skipped for that account, and the answer warns you.
 - **Post options.** Options are keyed by provider, such as `{"linkedin": {"visibility": "PUBLIC"}}`, and only the keys an account lists in `post_options` are accepted. An unknown provider or option key is an error, not silently dropped. A plain value for an option that is set per account, such as TikTok's `"allow_duet": true`, is still accepted and used for each of the post's accounts.
 - **Repeating posts.** Give `create-post` a `repeat_frequency` (every that many days, 1 to 365) and a `repeat_until` (`"Y-m-d H:i"`, in the `timezone` you pass) to publish the post again on a schedule, for example every 7 days until the end of March. The post must be scheduled, queued or published now; a draft cannot repeat. Each repeat becomes a scheduled post of its own at the same local time, and a series has at most 366 posts. The answer shows the series under `repeat`. To stop it, call `delete-post` on the first post with `delete_repetitions: true`: repeats not published yet are removed and published ones are kept.
+- **Posting to a group.** Give `create-post` the group IDs from `list-account-groups` in `group_ids`, on their own or together with `account_ids`. The post goes to every connected account in those groups, once each. Accounts in a group that need reconnecting are left out and named in the answer's `warnings`, and a group with no account that can publish is refused.
 - **Scheduled posts stay publishable.** `schedule-post` and `add-post-to-queue` refuse a post that one of its accounts cannot publish, such as Instagram without media or Pinterest without a board. On a post that is already scheduled, `update-post`, `update-post-version` and `delete-post-version` change nothing unless every account can still publish it.
 
 ### Tags and media
