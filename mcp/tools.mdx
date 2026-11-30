@@ -28,7 +28,7 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 | `list-posts` | Posts, newest first. Filter by account, status, tag, keyword and date ranges. |
 | `get-post` | One post: status, times, tags, the accounts it targets with live links or publish errors, and every content version. |
 | `list-mentions` | Search the workspace's mention book for the people and pages a post can mention. |
-| `create-post` | Create a post, and optionally schedule it, add it to the queue or publish it now. Pass `first_comment` to add a first comment on the accounts that publish one. |
+| `create-post` | Create a post, and optionally schedule it, add it to the queue or publish it now. Pass `first_comment` to add a first comment on the accounts that publish one, or `repeat_frequency` and `repeat_until` to make it repeat. |
 | `update-post` | Change a post's content, accounts or tags, or add a first comment with `first_comment`. Versions you leave out keep what they had. It never changes the schedule: use `schedule-post` or `unschedule-post`. |
 | `update-post-version` | Change one account's version of a post and leave the others alone. |
 | `delete-post-version` | Remove one account's own version, so that account goes back to the post's default content. |
@@ -36,7 +36,7 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 | `schedule-post` | Schedule a post for a date and time, or publish it now. Refused, with a list of what to fix, if one of its accounts cannot publish it. |
 | `unschedule-post` | Take a scheduled, queued or awaiting-approval post back to draft. Its content, accounts and tags stay as they are. |
 | `add-post-to-queue` | Put a post in the next free slot of the workspace's posting schedule. Refused, like `schedule-post`, if one of its accounts cannot publish it. |
-| `delete-post` | Move a post to the trash, delete it for good, or also remove it from the social networks. |
+| `delete-post` | Move a post to the trash, delete it for good, or also remove it from the social networks. With `delete_repetitions`, also stop the post's repeat series. |
 | `restore-post` | Bring a post back from the trash as a draft. |
 | `attach-tags-to-post` | Add tags to a post. |
 | `detach-tags-from-post` | Remove tags from a post. |
@@ -48,6 +48,7 @@ You only see the tools your role and plan allow. Sales inbox tools appear only w
 - **Mentions.** Find the person with `list-mentions` and write `{{mention:<reference>}}` in the text, including in a first comment. It becomes a real mention on the networks listed for that person, and plain "@name" text elsewhere. A plain "@name" is always published as text. People who are not in the mention book are added from the post editor.
 - **Extra items.** An account's own version may not have more items than its network publishes; the change is refused. Extra items in the default content are skipped for that account, and the answer warns you.
 - **Post options.** Options are keyed by provider, such as `{"linkedin": {"visibility": "PUBLIC"}}`, and only the keys an account lists in `post_options` are accepted. An unknown provider or option key is an error, not silently dropped. A plain value for an option that is set per account, such as TikTok's `"allow_duet": true`, is still accepted and used for each of the post's accounts.
+- **Repeating posts.** Give `create-post` a `repeat_frequency` (every that many days, 1 to 365) and a `repeat_until` (`"Y-m-d H:i"`, in the `timezone` you pass) to publish the post again on a schedule, for example every 7 days until the end of March. The post must be scheduled, queued or published now; a draft cannot repeat. Each repeat becomes a scheduled post of its own at the same local time, and a series has at most 366 posts. The answer shows the series under `repeat`. To stop it, call `delete-post` on the first post with `delete_repetitions: true`: repeats not published yet are removed and published ones are kept.
 - **Scheduled posts stay publishable.** `schedule-post` and `add-post-to-queue` refuse a post that one of its accounts cannot publish, such as Instagram without media or Pinterest without a board. On a post that is already scheduled, `update-post`, `update-post-version` and `delete-post-version` change nothing unless every account can still publish it.
 
 ### Tags and media

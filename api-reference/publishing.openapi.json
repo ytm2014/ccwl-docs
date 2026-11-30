@@ -374,6 +374,27 @@
           },
           "trashed": {
             "type": "boolean"
+          },
+          "repeat": {
+            "type": "object",
+            "nullable": true,
+            "description": "The post's repeat series, or `null` when it has none. A post the series created for one of its repeats shows only `part_of_series: true`.",
+            "properties": {
+              "frequency_days": {
+                "type": "integer",
+                "example": 7,
+                "description": "Days between repeats."
+              },
+              "until": {
+                "type": "string",
+                "example": "2027-03-31 23:59:00",
+                "description": "When the repeating stops, in UTC."
+              },
+              "part_of_series": {
+                "type": "boolean",
+                "description": "Present, and `true`, on a post created for a repeat of another post."
+              }
+            }
           }
         }
       },
@@ -1434,7 +1455,7 @@
         ],
         "summary": "Create a post",
         "operationId": "posts.store",
-        "description": "Creates a draft, or schedules it if you set `schedule`, `schedule_now` or `queue` (which also needs at least one account). `schedule` needs `date` and `time`; without them the post is saved as a draft. `queue` gives each account its own next free slot in its posting schedule, and the post's `scheduled_at` is the earliest of them. Each line of `body` becomes a paragraph.\n\nWhen you schedule, queue or publish now, the post is first checked against each network's rules, such as Instagram's limit of 5 hashtags or Pinterest's board. If it breaks one you get `422` and nothing is created. Drafts are not checked.\n\n**Required permission:** `publishing:posts:write`, plus `publishing:posts:publish` to schedule, queue or publish now.",
+        "description": "Creates a draft, or schedules it if you set `schedule`, `schedule_now` or `queue` (which also needs at least one account). `schedule` needs `date` and `time`; without them the post is saved as a draft. `queue` gives each account its own next free slot in its posting schedule, and the post's `scheduled_at` is the earliest of them. Each line of `body` becomes a paragraph.\n\nWhen you schedule, queue or publish now, the post is first checked against each network's rules, such as Instagram's limit of 5 hashtags or Pinterest's board. If it breaks one you get `422` and nothing is created. Drafts are not checked.\n\nTo make the post repeat, add `repeat_frequency` (every that many days) and `repeat_until` (when the repeating stops). A repeating post must be scheduled with `schedule`, `schedule_now` or `queue`; a draft cannot repeat. The first post is the one you create, and each repeat after it becomes a scheduled post of its own at the same time of day, on your `timezone`'s clock, so a 09:00 post stays at 09:00 when the clocks change. A series can have at most 366 posts. To stop a series, delete its first post with `delete_repetitions`.\n\n**Required permission:** `publishing:posts:write`, plus `publishing:posts:publish` to schedule, queue or publish now.",
         "parameters": [
           {
             "name": "workspace",
@@ -1502,6 +1523,20 @@
                   "queue": {
                     "type": "boolean",
                     "description": "Give each account its own next free slot in its posting schedule."
+                  },
+                  "repeat_frequency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "nullable": true,
+                    "example": 7,
+                    "description": "Repeat the post every this many days, e.g. `7` for weekly. Needs `repeat_until`, and `schedule`, `schedule_now` or `queue`."
+                  },
+                  "repeat_until": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "2027-03-31 23:59",
+                    "description": "`YYYY-MM-DD HH:mm`, in `timezone`. No repeat is scheduled after it. Must be after the first post, and needs `repeat_frequency`."
                   },
                   "versions": {
                     "type": "array",
@@ -1649,6 +1684,10 @@
                   "trash": {
                     "type": "boolean",
                     "description": "Move to trash instead of deleting for good."
+                  },
+                  "delete_repetitions": {
+                    "type": "boolean",
+                    "description": "For the first post of a repeat series: also stop the series. Its repeats not published yet are removed (following `trash`); published repeats are kept."
                   }
                 }
               }
@@ -1679,6 +1718,10 @@
                     "to_trash": {
                       "type": "integer",
                       "description": "With `trash`: same as `deleted_from_app` (`0` with `social_only`)."
+                    },
+                    "stopped_series": {
+                      "type": "integer",
+                      "description": "With `delete_repetitions`: how many repeat series were stopped."
                     }
                   }
                 }
@@ -1952,6 +1995,10 @@
                   "trash": {
                     "type": "boolean",
                     "description": "Move to trash instead of deleting for good."
+                  },
+                  "delete_repetitions": {
+                    "type": "boolean",
+                    "description": "For the first post of a repeat series: also stop the series. Its repeats not published yet are removed (following `trash`); published repeats are kept."
                   }
                 }
               }
@@ -1982,6 +2029,10 @@
                     "to_trash": {
                       "type": "integer",
                       "description": "With `trash`: same as `deleted_from_app` (`0` with `social_only`)."
+                    },
+                    "stopped_series": {
+                      "type": "integer",
+                      "description": "With `delete_repetitions`: how many repeat series were stopped."
                     }
                   }
                 }
