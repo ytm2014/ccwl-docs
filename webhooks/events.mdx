@@ -188,7 +188,7 @@ All store events carry `event`, `contact` and `order`.
 | --- | --- |
 | `contact` | `id`, `name`, `email`, `phone`, `platform`, `stage`, `tags`, `created_at`, and `source` on `message.received` (see below) |
 | `conversation` | `id`, `status` |
-| `message` | `id`, `text`, `type`, `platform`, `direction`, `status`, `sent_at`, `status_at`, `error_code`, and `referral` on `message.received` (see below) |
+| `message` | `id`, `text`, `type`, `platform`, `direction`, `status`, `sent_at`, `status_at`, `error_code`, and `referral`, `kind` and `comment` on `message.received` (see below) |
 | `automation` | `id`, `name`, `builder` |
 | `broadcast` | `id`, `name`, `recipients`, `sent`, `failed` |
 | `payment` | `id`, `provider`, `amount`, `currency`, `status`, `paid_at` |
@@ -264,6 +264,37 @@ When someone taps an ad without writing anything, an inbound message reading `Op
         "ctwa_clid": null
       }
     }
+  }
+}
+```
+
+### Comments on `message.received`
+
+`message.kind` is `comment` for a public comment and `dm` for a direct message. On a comment, `message.comment` says where it was left; on a direct message it's `null`.
+
+| Key | Meaning |
+| --- | --- |
+| `comment_id` | The platform's ID of the comment |
+| `post_id` | The post's ID on the platform: `PageID_PostID` on Facebook, the media ID on Instagram, the video ID on TikTok |
+| `parent_id` | The comment it replies to, or `null` for a top-level comment |
+| `permalink` | The post's address: TikTok's share link, or on Facebook the address built from the post ID. `null` when the platform doesn't give one (Instagram) |
+| `app_post_id` | The post's ID in the Publishing API when it was published from your workspace, otherwise `null` |
+
+The same `comment` object is on each message the Messaging API returns for a conversation.
+
+```json
+"message": {
+  "text": "GUIDE please",
+  "type": "text",
+  "platform": "facebook",
+  "direction": "inbound",
+  "kind": "comment",
+  "comment": {
+    "comment_id": "1010101010_42_77",
+    "post_id": "1010101010_42",
+    "parent_id": null,
+    "permalink": "https://www.facebook.com/1010101010_42",
+    "app_post_id": "9b2f6d1e-4c3a-4f8e-9a51-0c7d2e6b8f10"
   }
 }
 ```

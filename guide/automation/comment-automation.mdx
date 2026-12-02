@@ -70,10 +70,17 @@ After the public reply, add a **Send Message** step with **Send as** set to **Di
   <Step title="Send Message (Direct message)">
     "Here's your guide, `{{first_name}}`" with an **Open URL** button.
   </Step>
+  <Step title="Optional: link back to the post">
+    Add a second **Open URL** button, "View the post", with `{{post_url}}` as its address, or put `{{post_url}}` in the message text.
+  </Step>
   <Step title="Optional">
     A **Tag Action** ("Guide lead") and, if they reply, an **AI Reply** or a hand-over.
   </Step>
 </Steps>
+
+### The post the comment was left on
+
+Three variables say where the comment was left: `{{post_url}}` (the post or video's link), `{{post_id}}` and `{{comment_id}}`. Find them in the **Comment** group of the variable picker. They work in the public reply and in the direct message, on Facebook, Instagram and TikTok, and on other platforms when the platform gives the post's address. See [Variables](/guide/automation/variables#comment).
 
 The **Comment-to-DM flow**, **Comment-to-DM Lead Magnet**, **Follower-Gated Lead Magnet**, **Drive traffic from comments** and **Sell from Reel comments** templates are ready-made versions.
 

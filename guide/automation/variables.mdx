@@ -1,7 +1,7 @@
 ---
 title: "Variables"
 description: "Personalise messages and step settings with contact details, answers, order data and other values, and set fallbacks for empty ones."
-keywords: ["variables", "personalisation", "merge tags", "first_name", "custom fields", "fallback", "order variables", "ad referral", "lead form", "answers", "tokens"]
+keywords: ["variables", "personalisation", "merge tags", "first_name", "custom fields", "fallback", "order variables", "ad referral", "lead form", "answers", "tokens", "post_url", "post link", "post_id", "comment_id"]
 ---
 
 Variables are placeholders in double curly brackets, such as `{{first_name}}`, that are replaced with real values when the flow runs. You can use them in message text, questions, AI prompts, template parameters, HTTP request bodies, Google Sheets columns, Slack and SMS messages and most other text fields.
@@ -97,6 +97,20 @@ In flows started by the **Facebook lead form** trigger:
 | `{{lead.ad_id}}` | Ad ID |
 
 Any other answer is available by its question key: `{{lead.answers.your_key}}`.
+
+## Comment
+
+In flows started by a comment, such as **Post or Reel comments**, **Facebook comments** or **Video comments**:
+
+| Variable | Value |
+| --- | --- |
+| `{{post_url}}` | The link to the post or video that was commented on |
+| `{{post_id}}` | The post or video ID |
+| `{{comment_id}}` | The ID of the comment |
+
+`{{post_url}}` is always filled on Facebook, Instagram and TikTok. On other platforms it's filled when the platform gives the post's address. In a flow that isn't started by a comment all three are empty, so add a fallback if the flow can start both ways: `{{post_url|https://yourwebsite.com}}`.
+
+A link button can open `{{post_url}}` too: put the variable on its own as the button's address. See [Comment-to-DM](/guide/automation/comment-automation#comment-to-dm).
 
 ## Values made by steps
 
