@@ -274,10 +274,10 @@ When someone taps an ad without writing anything, an inbound message reading `Op
 
 | Key | Meaning |
 | --- | --- |
-| `comment_id` | The platform's ID of the comment |
-| `post_id` | The post's ID on the platform: `PageID_PostID` on Facebook, the media ID on Instagram, the video ID on TikTok |
+| `comment_id` | The network's ID of the comment |
+| `post_id` | The post's ID on the network: `PageID_PostID` on Facebook, the media ID on Instagram, the video ID on TikTok |
 | `parent_id` | The comment it replies to, or `null` for a top-level comment |
-| `permalink` | The post's address: TikTok's share link, or on Facebook the address built from the post ID. `null` when the platform doesn't give one (Instagram) |
+| `permalink` | The post's address: TikTok's share link, or on Facebook the address built from the post ID. `null` when the network doesn't give one (Instagram) |
 | `app_post_id` | The post's ID in the Publishing API when it was published from your workspace, otherwise `null` |
 
 The same `comment` object is on each message the Messaging API returns for a conversation.
