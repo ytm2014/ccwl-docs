@@ -52,16 +52,22 @@ If you later leave one of the workspaces, the connection keeps working in the ot
     **Team and Enterprise:** an Owner adds the connector under **Organization settings → Connectors**; each member then clicks **Connect** in their own **Settings → Connectors** and signs in with their own account.
   </Tab>
   <Tab title="ChatGPT">
-    **You need** a ChatGPT plan with custom connectors in **Developer mode** (such as Plus, Pro, Business, Enterprise or Edu). On Business, Enterprise and Edu a workspace admin may need to switch it on.
+    **You need** a ChatGPT plan that supports custom MCP servers. In a Business or Enterprise workspace, an admin may need to allow custom MCP servers first. There is no Developer mode to switch on: ChatGPT removed that setting in October 2026.
 
-    1. Open **Settings → Apps & Connectors**, then **Advanced settings**, and switch on **Developer mode**.
-    2. Back in **Apps & Connectors**, click **Create**.
-    3. Name it after your platform, set the **MCP Server URL** to `https://app.example.com/mcp` and **Authentication** to **OAuth**.
-    4. Tick **I trust this application**, click **Create**, and sign in when asked.
+    **On the web:**
 
-    In a chat, click **+**, choose **Developer mode** and select your connector. ChatGPT asks you to confirm before running tools that change things.
+    1. Open **Plugins** and click **Add** to add a custom MCP server.
+    2. Name it after your platform and set the **Server URL** to `https://app.example.com/mcp`.
+    3. Set **Authentication** to **OAuth**, confirm that you trust the server, and click **Create**.
+    4. Sign in when asked.
 
-    OpenAI renames these menus from time to time; if you cannot find an option, search their help centre for "custom connectors".
+    **In the desktop app:** go to **Settings → Plugins → MCPs** and click **Add**. Choose **Streamable HTTP**, paste `https://app.example.com/mcp`, click **Save**, and sign in when asked.
+
+    Only the URL is needed. ChatGPT signs you in with OAuth, so leave any API key, bearer token or header fields empty.
+
+    Then ask in a chat, for example, *"List my workspaces."* ChatGPT asks you to confirm before running tools that change things.
+
+    OpenAI renames these menus from time to time; if you cannot find an option, search their help centre for "custom MCP servers".
   </Tab>
   <Tab title="Claude Code">
     ```bash
