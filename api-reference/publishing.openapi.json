@@ -36,10 +36,19 @@
       "name": "Accounts"
     },
     {
+      "name": "Account groups"
+    },
+    {
       "name": "Posts"
     },
     {
       "name": "Media"
+    },
+    {
+      "name": "Approvals"
+    },
+    {
+      "name": "Mentions"
     },
     {
       "name": "Tags"
@@ -128,6 +137,23 @@
           "published_parts": {
             "type": "integer",
             "description": "How many of this account's items are live: the post, then its first comment or thread replies. A failed account can have some. Only in a post's `accounts`."
+          },
+          "publications": {
+            "type": "array",
+            "description": "In a post: on Instagram and Facebook Pages, one entry per publication when the post went out as several types (main one first). Empty when it made a single publication; `external_url` covers that.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "reel"
+                },
+                "external_url": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
           }
         }
       },
@@ -350,22 +376,33 @@
                         "type": "array",
                         "items": {
                           "type": "object",
+                          "required": [
+                            "media_id"
+                          ],
                           "properties": {
                             "media_id": {
-                              "type": "integer"
+                              "type": "integer",
+                              "description": "A video in this item's `media`."
                             },
                             "thumb_id": {
-                              "type": "integer"
+                              "type": "integer",
+                              "description": "A JPG or PNG from the media library. Required unless you send `timestamp_ms`."
+                            },
+                            "timestamp_ms": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "A moment of the video, in milliseconds, before its end. The frame at that moment becomes the cover, and comes back as `thumb_id`."
                             }
                           }
-                        }
+                        },
+                        "description": "A cover for each video in this item. Leave it out to keep the current covers; send `[]` to remove them."
                       }
                     }
                   }
                 },
                 "options": {
                   "type": "object",
-                  "description": "Network-specific options, keyed by provider (for example a Reddit title)."
+                  "description": "Network-specific options, keyed by provider (for example a Reddit title). On `instagram`, `instagram_direct` and `facebook_page`, `type` is `post`, `reel` or `story` (Facebook also `livestream`), or a list of `post`, `reel` and `story` to publish the content in several ways: they go out in the order post, reel, story, and the first is the main publication, which gets the first comment and the link. `livestream` only works alone, and `share_to_story` is ignored when `story` is in the list. Instagram accounts connected through Facebook take `paid_partnership: true` on a post, carousel or Reel. LinkedIn takes `document_title` (up to 255 characters) for a PDF in the post's media."
                 }
               }
             }
@@ -427,6 +464,9 @@
                 "description": "Present, and `true`, on a post created for a repeat of another post."
               }
             }
+          },
+          "approval": {
+            "$ref": "#/components/schemas/PostApproval"
           }
         }
       },
@@ -1127,6 +1167,194 @@
             }
           }
         }
+      },
+      "AccountAction": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "create-board",
+            "description": "What you pass as `{action}` to run it."
+          },
+          "description": {
+            "type": "string",
+            "example": "Create a Pinterest board on this account."
+          },
+          "read_only": {
+            "type": "boolean",
+            "description": "`true` when the action only reads from the network."
+          },
+          "input": {
+            "type": "object",
+            "description": "The fields the action takes, with their type, limits and whether each is required."
+          }
+        }
+      },
+      "PostApproval": {
+        "type": "object",
+        "nullable": true,
+        "description": "The post's latest approval round, or `null` when it was never sent for approval.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "changes_requested",
+              "declined"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The approver's note, for example what to change."
+          },
+          "requested_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 7
+              },
+              "name": {
+                "type": "string",
+                "example": "Ada Lovelace"
+              }
+            }
+          },
+          "requested_at": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-20 09:00:00"
+          },
+          "assigned_to": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 7
+              },
+              "name": {
+                "type": "string",
+                "example": "Ada Lovelace"
+              }
+            },
+            "description": "The approver it was sent to, or `null` when every approver was asked."
+          },
+          "decided_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 7
+              },
+              "name": {
+                "type": "string",
+                "example": "Ada Lovelace"
+              }
+            }
+          },
+          "decided_at": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-20 11:30:00"
+          },
+          "decided_by_guest": {
+            "type": "object",
+            "nullable": true,
+            "description": "Set when a client decided from a shared calendar link, with the name they gave.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "changed_after_approval": {
+            "type": "boolean",
+            "description": "`true` when the post was edited after it was approved."
+          }
+        }
+      },
+      "Approver": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 7,
+            "description": "Pass it as `approver_id`."
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Lovelace"
+          },
+          "is_manager": {
+            "type": "boolean",
+            "description": "`true` for your manager, who gets your posts when you name no approver."
+          }
+        }
+      },
+      "Mention": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "integer",
+            "example": 42,
+            "description": "Write `{{mention:<reference>}}` in a post's text to mention this person or brand."
+          },
+          "name": {
+            "type": "string",
+            "example": "Acme Coffee"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "identities": {
+            "type": "array",
+            "description": "The handle saved for each network.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "example": "bluesky"
+                },
+                "provider_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "handle": {
+                  "type": "string",
+                  "example": "acmecoffee.bsky.social"
+                },
+                "label": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "verified",
+                    "unverified",
+                    "text_only"
+                  ],
+                  "description": "`verified`: the account was found on the network, so it is tagged. `unverified`: a typed handle, tagged if it is correct. `text_only`: only the name is published."
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
       }
     },
     "responses": {
@@ -1447,6 +1675,25 @@
             "description": "Filter by status. `trash` lists trashed posts."
           },
           {
+            "name": "approval[]",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "pending_approval",
+                  "changes_requested",
+                  "declined",
+                  "assigned_to_me"
+                ]
+              }
+            },
+            "description": "Filter by approval state. `assigned_to_me` lists posts waiting for you."
+          },
+          {
             "name": "keyword",
             "in": "query",
             "schema": {
@@ -1671,17 +1918,25 @@
                               },
                               "video_thumbs": {
                                 "type": "array",
-                                "description": "A cover image for a video in this item, on networks that take one.",
+                                "description": "A cover for each video in this item. Leave it out to keep the current covers; send `[]` to remove them.",
                                 "items": {
                                   "type": "object",
+                                  "required": [
+                                    "media_id"
+                                  ],
                                   "properties": {
                                     "media_id": {
                                       "type": "integer",
-                                      "description": "The video's media `id` (MP4 or M4V)."
+                                      "description": "A video in this item's `media`."
                                     },
                                     "thumb_id": {
                                       "type": "integer",
-                                      "description": "The cover's media `id` (JPG or PNG)."
+                                      "description": "A JPG or PNG from the media library. Required unless you send `timestamp_ms`."
+                                    },
+                                    "timestamp_ms": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "A moment of the video, in milliseconds, before its end. The frame at that moment becomes the cover, and comes back as `thumb_id`."
                                     }
                                   }
                                 }
@@ -1691,10 +1946,19 @@
                         },
                         "options": {
                           "type": "object",
-                          "description": "Network-specific options, keyed by provider (for example a Reddit title)."
+                          "description": "Network-specific options, keyed by provider (for example a Reddit title). On `instagram`, `instagram_direct` and `facebook_page`, `type` is `post`, `reel` or `story` (Facebook also `livestream`), or a list of `post`, `reel` and `story` to publish the content in several ways: they go out in the order post, reel, story, and the first is the main publication, which gets the first comment and the link. `livestream` only works alone, and `share_to_story` is ignored when `story` is in the list. Instagram accounts connected through Facebook take `paid_partnership: true` on a post, carousel or Reel. LinkedIn takes `document_title` (up to 255 characters) for a PDF in the post's media."
                         }
                       }
                     }
+                  },
+                  "send_for_approval": {
+                    "type": "boolean",
+                    "description": "Send the post for approval instead of scheduling it straight away. On create it needs `accounts`. Refused with `no_approver` when nobody else in the workspace can approve."
+                  },
+                  "approver_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Who should approve it, an `id` from [List approvers](/publishing/approvals/list-approvers). Without it the post goes to your manager, and with no manager to every approver."
                   }
                 }
               }
@@ -1978,17 +2242,25 @@
                               },
                               "video_thumbs": {
                                 "type": "array",
-                                "description": "A cover image for a video in this item, on networks that take one.",
+                                "description": "A cover for each video in this item. Leave it out to keep the current covers; send `[]` to remove them.",
                                 "items": {
                                   "type": "object",
+                                  "required": [
+                                    "media_id"
+                                  ],
                                   "properties": {
                                     "media_id": {
                                       "type": "integer",
-                                      "description": "The video's media `id` (MP4 or M4V)."
+                                      "description": "A video in this item's `media`."
                                     },
                                     "thumb_id": {
                                       "type": "integer",
-                                      "description": "The cover's media `id` (JPG or PNG)."
+                                      "description": "A JPG or PNG from the media library. Required unless you send `timestamp_ms`."
+                                    },
+                                    "timestamp_ms": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "A moment of the video, in milliseconds, before its end. The frame at that moment becomes the cover, and comes back as `thumb_id`."
                                     }
                                   }
                                 }
@@ -1998,7 +2270,7 @@
                         },
                         "options": {
                           "type": "object",
-                          "description": "Network-specific options, keyed by provider (for example a Reddit title)."
+                          "description": "Network-specific options, keyed by provider (for example a Reddit title). On `instagram`, `instagram_direct` and `facebook_page`, `type` is `post`, `reel` or `story` (Facebook also `livestream`), or a list of `post`, `reel` and `story` to publish the content in several ways: they go out in the order post, reel, story, and the first is the main publication, which gets the first comment and the link. `livestream` only works alone, and `share_to_story` is ignored when `story` is in the list. Instagram accounts connected through Facebook take `paid_partnership: true` on a post, carousel or Reel. LinkedIn takes `document_title` (up to 255 characters) for a PDF in the post's media."
                         }
                       }
                     }
@@ -2207,6 +2479,15 @@
                         }
                       }
                     }
+                  },
+                  "send_for_approval": {
+                    "type": "boolean",
+                    "description": "Send the post for approval instead of scheduling it straight away. On create it needs `accounts`. Refused with `no_approver` when nobody else in the workspace can approve."
+                  },
+                  "approver_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Who should approve it, an `id` from [List approvers](/publishing/approvals/list-approvers). Without it the post goes to your manager, and with no manager to every approver."
                   }
                 }
               }
@@ -2373,6 +2654,15 @@
                   "timezone": {
                     "type": "string",
                     "description": "Accepted, but not used: the slots follow the posting schedule's timezone."
+                  },
+                  "send_for_approval": {
+                    "type": "boolean",
+                    "description": "Send the post for approval instead of scheduling it straight away. On create it needs `accounts`. Refused with `no_approver` when nobody else in the workspace can approve."
+                  },
+                  "approver_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Who should approve it, an `id` from [List approvers](/publishing/approvals/list-approvers). Without it the post goes to your manager, and with no manager to every approver."
                   }
                 }
               }
@@ -2413,11 +2703,11 @@
     "/{workspace}/posts/approve/{post}": {
       "post": {
         "tags": [
-          "Posts"
+          "Approvals"
         ],
         "summary": "Approve a post",
         "operationId": "posts.approve",
-        "description": "Approves a post that is waiting for approval, and schedules it. Send `date` and `time` (or `accounts_schedule`) to change its time as you approve; without them it keeps the time it was submitted with. The key's creator (or the token's user) must be allowed to approve posts.\n\nThe post is first checked against each network's rules, such as Instagram's limit of 5 hashtags or Pinterest's board. If it breaks one you get `422` and the post keeps waiting for approval.\n\n**Required permission:** `publishing:posts:approve`",
+        "description": "Approves a post that is waiting for approval. Send `date` and `time` (or `accounts_schedule`) to set its time as you approve. Without a time, a post sent with a time keeps it and is scheduled; a post sent without one has its content approved and stays a draft, which its author schedules later without asking again.\n\nYou cannot approve a post you sent yourself while someone else can approve it (`own_request`); a workspace's only approver may. The post is first checked against each network's rules, such as Instagram's limit of 5 hashtags or Pinterest's board. If it breaks one you get `422` and the post keeps waiting for approval.\n\n**Required permission:** `publishing:posts:approve`",
         "parameters": [
           {
             "name": "workspace",
@@ -2751,7 +3041,7 @@
         ],
         "summary": "Upload a file",
         "operationId": "media.upload",
-        "description": "Uploads an image, GIF or video in one request. For large files use the chunked upload.\n\n**Required permission:** `publishing:media:write`",
+        "description": "Uploads an image, GIF or video in one request. For large files use the chunked upload.\n\nA PDF (up to 100 MB) is accepted too, for a LinkedIn document post (one PDF per post, up to 300 pages, with an optional `linkedin.document_title` option of up to 255 characters).\n\n**Required permission:** `publishing:media:write`",
         "parameters": [
           {
             "name": "workspace",
@@ -4091,6 +4381,915 @@
           },
           "404": {
             "description": "Unknown workspace, account or post, or analytics are turned off."
+          }
+        }
+      }
+    },
+    "/{workspace}/approvers": {
+      "get": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "List approvers",
+        "operationId": "approvers",
+        "description": "The people who can approve your posts, you excluded, sorted by name. Use an `id` as `approver_id`.\n\n**Required permission:** `publishing:posts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Approver"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/posts/send-for-approval/{post}": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Send a post for approval",
+        "operationId": "posts.sendForApproval",
+        "description": "Sends the post for approval as it is: it keeps its time, or has none. Needs an Admin or Member role.\n\n422 errors: `no_approver` (nobody else can approve), `in_history`, `publishing`, `cannot_scheduled` (the post has no accounts), and the network rules.\n\n**Required permission:** `publishing:posts:publish`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "post",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post UUID."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "approver_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Who should approve it, an `id` from [List approvers](/publishing/approvals/list-approvers). Without it the post goes to your manager, and with no manager to every approver."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The post cannot be sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "message": "Nobody in this workspace can approve this post. Ask an admin to give someone approval rights.",
+                  "errors": {
+                    "no_approver": [
+                      "Nobody in this workspace can approve this post. Ask an admin to give someone approval rights."
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/posts/withdraw/{post}": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Withdraw a post from approval",
+        "operationId": "posts.withdraw",
+        "description": "Takes a post back from review. It returns to draft with its time kept. Only the member who sent it or a workspace admin may withdraw it (`403` otherwise); a post that is not waiting gets `422` `needs_approval`.\n\n**Required permission:** `publishing:posts:publish`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "post",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post UUID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/posts/request-changes/{post}": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Request changes to a post",
+        "operationId": "posts.requestChanges",
+        "description": "Sends the post back to its author as a draft, with your note. You cannot decide on a post you sent yourself while someone else can approve it.\n\n**Required permission:** `publishing:posts:approve`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "post",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post UUID."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "description": "What should change."
+                  }
+                },
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/posts/decline/{post}": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Decline a post",
+        "operationId": "posts.decline",
+        "description": "Declines the post. Its status becomes `approval_denied`, as when a client rejects it from a shared calendar link, and it does not go out.\n\n**Required permission:** `publishing:posts:approve`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "post",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post UUID."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "description": "Optional reason."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/posts/move-to-draft/{post}": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Move a post back to draft",
+        "operationId": "posts.moveToDraft",
+        "description": "Ends the review without a verdict. The post goes back to draft, keeps its time and leaves the approval queue; its author can send it again as it is.\n\n**Required permission:** `publishing:posts:approve`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "post",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post UUID."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "description": "Optional comment for the author."
+                  },
+                  "notify_author": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Tell the author."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/account-groups": {
+      "get": {
+        "tags": [
+          "Account groups"
+        ],
+        "summary": "List account groups",
+        "operationId": "accountGroups.index",
+        "description": "The same groups as [List account groups](/publishing/accounts/list-account-groups) under `/accounts/groups`.\n\n**Required permission:** `publishing:accounts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AccountGroup"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account groups"
+        ],
+        "summary": "Create an account group",
+        "operationId": "accountGroups.store",
+        "description": "Needs an Admin or Member role.\n\n**Required permission:** `publishing:accounts:write`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Clients"
+                  },
+                  "accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      101,
+                      102
+                    ],
+                    "description": "Numeric account IDs from this workspace. Replaces the group's accounts."
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountGroup"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/account-groups/{accountGroup}": {
+      "get": {
+        "tags": [
+          "Account groups"
+        ],
+        "summary": "Get an account group",
+        "operationId": "accountGroups.show",
+        "description": "**Required permission:** `publishing:accounts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "accountGroup",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Account group UUID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountGroup"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account groups"
+        ],
+        "summary": "Update an account group",
+        "operationId": "accountGroups.update",
+        "description": "Send only what changes. Needs an Admin or Member role.\n\n**Required permission:** `publishing:accounts:write`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "accountGroup",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Account group UUID."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Clients"
+                  },
+                  "accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      101,
+                      102
+                    ],
+                    "description": "Numeric account IDs from this workspace. Replaces the group's accounts."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountGroup"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account groups"
+        ],
+        "summary": "Delete an account group",
+        "operationId": "accountGroups.delete",
+        "description": "Its accounts and posts stay. Needs an Admin or Member role.\n\n**Required permission:** `publishing:accounts:write`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "accountGroup",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Account group UUID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/accounts/{account}/actions": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "List account actions",
+        "operationId": "accounts.actions.index",
+        "description": "What only this account's network can do, such as creating a Pinterest board. Pinterest has `list-boards` (reads the boards from Pinterest and keeps them as the boards a post can use) and `create-board`. Other networks have none yet.\n\n**Required permission:** `publishing:accounts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Account UUID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AccountAction"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/accounts/{account}/actions/{action}": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Run an account action",
+        "operationId": "accounts.actions.run",
+        "description": "Runs one of the account's actions with the input it lists. Pinterest `create-board` takes `name` (required, up to 100 characters), `description` (up to 500) and `privacy` (`PUBLIC` or `SECRET`, default `PUBLIC`).\n\nNeeds an Admin or Member role. At most 30 runs a minute per user and 120 per workspace, then `429`. An unknown action gets `404`; when the network refuses, you get `422` with its reason.\n\n**Required permission:** `publishing:accounts:write`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Account UUID."
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The action's `name`, such as `create-board`."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "What the action returns, such as the new board."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The account has no such action",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "This account has no such action. List its actions to see what it can do."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/mentions": {
+      "get": {
+        "tags": [
+          "Mentions"
+        ],
+        "summary": "List mentions",
+        "operationId": "mentions.index",
+        "description": "The workspace's saved mentions (the mention book), best matches first. Write `{{mention:<reference>}}` in a post's text to mention one. Needs an Admin or Member role; mentions are added and edited in the post editor.\n\n**Required permission:** `publishing:posts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name or handle."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mention"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{workspace}/mentions/{mention}": {
+      "get": {
+        "tags": [
+          "Mentions"
+        ],
+        "summary": "Get a mention",
+        "operationId": "mentions.show",
+        "description": "Needs an Admin or Member role.\n\n**Required permission:** `publishing:posts:read`",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your workspace UUID. With a workspace API key it must be the key's workspace; a personal access token works in every workspace you belong to."
+          },
+          {
+            "name": "mention",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Mention `id` (UUID)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Mention"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
