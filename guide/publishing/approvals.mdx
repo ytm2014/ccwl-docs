@@ -18,6 +18,8 @@ Whether a team member can approve posts depends on the role their workspace admi
 
 A member without a role has no post approval access.
 
+An admin can also set each member's **Publishing** (**Publishes directly** or **Needs approval**) and **Manager** on the Team page. A post that needs approval goes to the member's manager, or to every approver when they have **No manager**. If nobody in the workspace can approve yet, posts that need approval wait until someone is given approval rights. See [Team members](/guide/account/team-members#publishing-and-manager).
+
 ## Ask for approval on purpose
 
 Even if you can approve, you can ask a colleague to review a post first:
@@ -44,13 +46,39 @@ The post waits as **Needs approval** instead of being scheduled.
     Check the text, media, accounts and time. Leave a comment on the **Activity** tab if something needs changing. See [Comments and activity](/guide/publishing/comments-and-activity).
   </Step>
   <Step title="Approve">
-    Click **Approve**. The post is scheduled for its time.
+    Click **Approve**. The post is scheduled for its time. If it has no time yet, approving it leaves it ready for its author to schedule, without asking again.
   </Step>
 </Steps>
 
 The post's activity records who scheduled it for approval and who approved it, for example "... approved scheduling this post for ...".
 
-If you don't approve a post, edit it or leave a comment for its author; it stays in **Needs approval** until someone approves it or moves it back to drafts.
+You cannot approve a post you sent for approval yourself, unless you are the workspace's only approver.
+
+## Ask for changes or decline
+
+Open the arrow next to **Approve** (**More approval actions**) and choose:
+
+| Choice | What you write | What happens to the post |
+| --- | --- | --- |
+| **Request changes** | **What should change?** (required), then **Send to author** | It goes back to its author as a draft with your note. |
+| **Move to draft** | **Comment (optional)**, and **Notify the author** if you want them told | It goes back to draft, keeps its time and leaves the approval queue, without a verdict. |
+| **Decline** | **Reason (optional)** | It is marked **Rejected**, as when a client rejects it from a shared calendar link, and does not go out. |
+
+## Withdraw a request
+
+The person who sent a post for approval, or a workspace admin, can click **Withdraw** in the composer. The post returns to draft with its time kept, and its approvers are no longer asked.
+
+## Editing an approved post
+
+If you need approval and you edit a post after it was approved, it needs approval again. The composer warns you: "This post is approved. If you change it or the time it goes out, it needs approval again." Members who can approve keep their posts scheduled when they edit.
+
+## Find posts by approval
+
+On the posts list, the filter has a **Post approval** group: **Pending approval**, **Assigned to me**, **Changes requested** and **Declined**.
+
+## Approval emails
+
+Approvers get an email when a post is sent to them (**Waiting for your approval**), when a waiting post goes out soon (**Approval needed soon**), and when its time passed while it was still waiting (**Missed while waiting for approval**). The author is told about a missed post too, so they can pick a new time. A post sent to one approver notifies only that person.
 
 ## Let clients approve from a shared calendar
 
